@@ -1,6 +1,6 @@
 [package]
 name = "rconf_core"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 categories = ["config"]
 description = "TOML parsing core of rconf: turns a TOML file of env/default/type settings into a configuration spec"
