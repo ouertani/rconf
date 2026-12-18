@@ -1,0 +1,30 @@
+[package]
+name = "rconf"
+version = "0.1.0"
+edition = "2024"
+authors = ["Slim Ouertani"]
+categories = ["config"]
+description = "rconf generates typed configuration structs from a TOML file and loads them from environment variables with defaults. No command-line parsing, no clap."
+keywords = ["config", "env", "settings", "environment"]
+license = "MIT"
+readme = "../README.md"
+repository = "https://github.com/ouertani/rconf"
+
+[features]
+secrecy = ["dep:secrecy"]
+serde = ["dep:serde", "url?/serde", "jiff?/serde", "chrono?/serde"]
+url = ["dep:url", "rconf_derive/url"]
+chrono = ["dep:chrono", "rconf_derive/chrono"]
+jiff = ["dep:jiff", "rconf_derive/jiff"]
+
+[dependencies]
+chrono = { version = "0.4.46", default-features = false, optional = true }
+jiff = { version = "1.1.1", default-features = false, optional = true }
+rconf_core = { version = "0.1.0", path = "../rconf_core" }
+rconf_derive = { path = "../rconf_derive", version = "0.1.0" }
+secrecy = { version = "0.10", optional = true }
+serde = { version = "1.0", optional = true }
+url = { version = "2.5", optional = true }
+
+[lints]
+workspace = true

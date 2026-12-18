@@ -1,0 +1,2 @@
+single = { enum = "crate::Keyword", default = "r#type", env = "SINGLE" }
+many = { enum = "[crate::Keyword]", default = ["r#match", "r#type"], env = "MANY" }

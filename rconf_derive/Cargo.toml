@@ -1,0 +1,30 @@
+[package]
+name = "rconf_derive"
+version = "0.1.0"
+edition = "2024"
+categories = ["config"]
+description = "Proc macros of rconf: generate typed configuration structs loaded from environment variables"
+homepage = "https://github.com/ouertani/rconf"
+keywords = ["config", "env", "settings", "environment"]
+license = "MIT"
+readme = "../README.md"
+
+[lib]
+proc-macro = true
+
+[features]
+# Enabled through `rconf/url`; validates `type = "url"` defaults at compile time.
+url = ["dep:url"]
+# Enabled through `rconf/chrono` / `rconf/jiff`; only switch the compile-time feature checks.
+chrono = []
+jiff = []
+
+[dependencies]
+proc-macro2 = "1.0"
+quote = "1.0"
+rconf_core = { path = "../rconf_core", version = "0.1.0" }
+syn = { version = "3.0", features = ["full"] }
+url = { version = "2.5", optional = true }
+
+[lints]
+workspace = true

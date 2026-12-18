@@ -1,0 +1,3 @@
+op_with_default = { type = "int", default = "2", optional = true }
+op_without_default = { type = "int", optional = true }
+port = { type = "int", default = "9080" }
