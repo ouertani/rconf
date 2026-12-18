@@ -2,13 +2,13 @@
 //! compile-time validation of defaults.
 use proc_macro2::TokenStream;
 use quote::quote;
-use rconf_core::{
+use rconf_env_core::{
     CHRONO_DURATION, DURATION, JIFF_DURATION, Spec,
     duration::{self, parse_for},
 };
 
 struct Backend {
-    /// Name used in `backend = "..."` and, for chrono/jiff, the `rconf` feature.
+    /// Name used in `backend = "..."` and, for chrono/jiff, the `rconf_env` feature.
     name: &'static str,
     parse: &'static str,
     format: &'static str,
@@ -26,24 +26,24 @@ fn backend(field_type: &str) -> Option<Backend> {
     let backend = if elem == DURATION {
         Backend {
             name: "std",
-            parse: "rconf::duration::parse_std",
-            format: "rconf::duration::format_std",
+            parse: "rconf_env::duration::parse_std",
+            format: "rconf_env::duration::format_std",
             enabled: true,
             kind: duration::Backend::Std,
         }
     } else if elem == CHRONO_DURATION {
         Backend {
             name: "chrono",
-            parse: "rconf::duration::parse_chrono",
-            format: "rconf::duration::format_chrono",
+            parse: "rconf_env::duration::parse_chrono",
+            format: "rconf_env::duration::format_chrono",
             enabled: cfg!(feature = "chrono"),
             kind: duration::Backend::Chrono,
         }
     } else if elem == JIFF_DURATION {
         Backend {
             name: "jiff",
-            parse: "rconf::duration::parse_jiff",
-            format: "rconf::duration::format_jiff",
+            parse: "rconf_env::duration::parse_jiff",
+            format: "rconf_env::duration::format_jiff",
             enabled: cfg!(feature = "jiff"),
             kind: duration::Backend::Jiff,
         }
@@ -53,7 +53,7 @@ fn backend(field_type: &str) -> Option<Backend> {
     Some(backend)
 }
 
-/// chrono/jiff durations need the matching `rconf` feature; secrets are not supported because
+/// chrono/jiff durations need the matching `rconf_env` feature; secrets are not supported because
 /// the value parser yields the bare duration type.
 pub(crate) fn check_field(field: &Spec) {
     let Some(b) = backend(&field.field_type) else {
@@ -62,7 +62,7 @@ pub(crate) fn check_field(field: &Spec) {
     assert!(
         b.enabled,
         "Field `{}` uses `backend = \"{}\"`, which requires the `{}` feature: \
-         rconf = {{ version = \"...\", features = [\"{}\"] }}",
+         rconf_env = {{ version = \"...\", features = [\"{}\"] }}",
         field.id, b.name, b.name, b.name
     );
     assert!(
@@ -72,13 +72,13 @@ pub(crate) fn check_field(field: &Spec) {
     );
 }
 
-/// `rconf::duration::parse_*` for a duration element type, `None` otherwise.
+/// `rconf_env::duration::parse_*` for a duration element type, `None` otherwise.
 pub(crate) fn parse_fn(elem_type: &str) -> Option<TokenStream> {
     let b = backend(elem_type)?;
     Some(b.parse.parse().unwrap())
 }
 
-/// `rconf::duration::format_*(value)` for a duration element type, `None` otherwise.
+/// `rconf_env::duration::format_*(value)` for a duration element type, `None` otherwise.
 /// `value` must be a reference to the duration.
 pub(crate) fn format_expr(elem_type: &str, value: &TokenStream) -> Option<TokenStream> {
     let b = backend(elem_type)?;
@@ -87,7 +87,7 @@ pub(crate) fn format_expr(elem_type: &str, value: &TokenStream) -> Option<TokenS
 }
 
 /// Rejects a default that is malformed or outside the backend's range at compile time, with the
-/// same check (`rconf_core::duration::parse_for`) the runtime parser applies.
+/// same check (`rconf_env_core::duration::parse_for`) the runtime parser applies.
 pub(crate) fn check_default(field: &Spec, value: &str) {
     let Some(b) = backend(&field.field_type) else {
         return;

@@ -26,7 +26,7 @@ pub trait Config: Sized {
 /// An enum whose values can be read from an env var (`enum = "..."` fields).
 ///
 /// Inline enums (`enum = "Name"` with `variants`) implement it automatically. For an external
-/// enum (`enum = "crate::LogLevel"`) derive it with `#[derive(Clone, rconf::EnumValue)]`, or
+/// enum (`enum = "crate::LogLevel"`) derive it with `#[derive(Clone, rconf_env::EnumValue)]`, or
 /// implement it by hand.
 pub trait EnumValue: Sized + Clone + 'static {
     /// Every variant, in declaration order.

@@ -82,7 +82,7 @@ pub fn list<T, E: Display>(
 ) -> Option<Vec<T>> {
     let parsed = field.raw(source, errors).and_then(|raw| {
         raw.map(|raw| {
-            rconf_core::values::split_list(&raw)
+            rconf_env_core::values::split_list(&raw)
                 .map(&parse)
                 .collect::<Result<Vec<T>, E>>()
                 .map_err(|e| errors.push(field.invalid(&raw, e)))
@@ -105,7 +105,7 @@ pub fn default<T, E: Display>(id: &str, value: &str, parse: impl Fn(&str) -> Res
 }
 
 pub fn parse_bool(s: &str) -> Result<bool, String> {
-    rconf_core::values::parse_bool(s)
+    rconf_env_core::values::parse_bool(s)
 }
 
 /// `FromStr`, reporting the error as a string.
