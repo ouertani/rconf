@@ -61,7 +61,7 @@ dependencies = [
 name = "example"
 version = "0.1.0"
 dependencies = [
- "rconf",
+ "rconf_env",
  "serde",
 ]
 
@@ -339,20 +339,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
-name = "rconf"
+name = "rconf_env"
 version = "0.2.0"
 dependencies = [
  "chrono",
  "jiff",
- "rconf_core",
- "rconf_derive",
+ "rconf_env_core",
+ "rconf_env_derive",
  "secrecy",
  "serde",
  "url",
 ]
 
 [[package]]
-name = "rconf_core"
+name = "rconf_env_core"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -361,12 +361,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "rconf_derive"
+name = "rconf_env_derive"
 version = "0.1.0"
 dependencies = [
  "proc-macro2",
  "quote",
- "rconf_core",
+ "rconf_env_core",
  "syn",
  "url",
 ]

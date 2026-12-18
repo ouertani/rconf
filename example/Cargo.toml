@@ -10,10 +10,10 @@ repository = "https://github.com/ouertani/rconf"
 publish = false
 
 [features]
-secrecy = ["rconf/secrecy"]
+secrecy = ["rconf_env/secrecy"]
 
 [dependencies]
-rconf = { path = "../rconf", features = ["url", "chrono", "jiff", "serde"] }
+rconf_env = { path = "../rconf_env", features = ["url", "chrono", "jiff", "serde"] }
 
 serde = { version = "1.0", features = ["derive"] }
 

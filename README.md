@@ -1,10 +1,10 @@
-# rconf
+# rconf_env
 
 ![Rust](https://img.shields.io/badge/rust-stable-brightgreen.svg)
-[![Version](https://img.shields.io/crates/v/rconf.svg)](https://crates.io/crates/rconf)
-[![Docs.rs](https://docs.rs/rconf/badge.svg)](https://docs.rs/rconf)
+[![Version](https://img.shields.io/crates/v/rconf_env.svg)](https://crates.io/crates/rconf_env)
+[![Docs.rs](https://docs.rs/rconf_env/badge.svg)](https://docs.rs/rconf_env)
 
-> rconf generates typed configuration structs from a TOML file and loads them from **environment variables** with **defaults**. It is the env/default/type subset of [rclap](https://github.com/ouertani/rclap), without clap: no command-line arguments, no subcommands, no clap dependency. `--help` lists the environment variables.
+> rconf_env generates typed configuration structs from a TOML file and loads them from **environment variables** with **defaults**. It is the env/default/type subset of [rclap](https://github.com/ouertani/rclap), without clap: no command-line arguments, no subcommands, no clap dependency. `--help` lists the environment variables.
 
 ---
 
@@ -27,7 +27,7 @@ pool_size = { type = "nonzero_u32", default = "10", env = "DB_POOL_SIZE" }
 2- **Apply the macro** to an empty struct:
 
 ```rust,ignore
-#[rconf::config]
+#[rconf_env::config]
 struct MyConfig;
 ```
 
@@ -49,13 +49,13 @@ For every field the value comes from its `env` variable when that is set and not
 | Method | Reads | On error |
 |--------|-------|----------|
 | `MyConfig::parse()` | process environment (`--help` / `-h` prints the help, exits 0) | prints the errors, exits with status 2 |
-| `MyConfig::try_parse()` | process environment | `Err(rconf::Error)` |
+| `MyConfig::try_parse()` | process environment | `Err(rconf_env::Error)` |
 | `MyConfig::parse_from(vars)` | only the given `(name, value)` pairs | prints, exits |
-| `MyConfig::try_parse_from(vars)` | only the given pairs | `Err(rconf::Error)` |
+| `MyConfig::try_parse_from(vars)` | only the given pairs | `Err(rconf_env::Error)` |
 | `MyConfig::help()` | — | the `--help` text as a `String` |
 | `config.iter_map()` | — | `HashMap<String, String>` of every value, dotted keys for sections |
 
-Every generated struct (including `[section]` structs) implements `rconf::Config` (`from_source`, `iter_map`, `env_vars`).
+Every generated struct (including `[section]` structs) implements `rconf_env::Config` (`from_source`, `iter_map`, `env_vars`).
 
 `parse_from` / `try_parse_from` never read the process environment, so tests need no `std::env::set_var` (which is `unsafe` in edition 2024) and no `#[serial]`:
 
@@ -85,11 +85,11 @@ Environment variables:
 
 Variables of `[section]`s and nested configs are included. Fields without `env` are left out, since they cannot be changed. Defaults of `secret = true` fields are shown as `hidden`. On a load error, `parse()` adds `For more information, try '--help'.`
 
-If your app parses its own arguments, use `#[config(help = false)]` so `parse()` ignores them. `MyConfig::help()` still returns the text, and `<MyConfig as rconf::Config>::env_vars()` gives the same data as a list.
+If your app parses its own arguments, use `#[config(help = false)]` so `parse()` ignores them. `MyConfig::help()` still returns the text, and `<MyConfig as rconf_env::Config>::env_vars()` gives the same data as a list.
 
 ### Errors
 
-Loading does not stop at the first bad variable. `rconf::Error` lists every field that is missing or does not parse:
+Loading does not stop at the first bad variable. `rconf_env::Error` lists every field that is missing or does not parse:
 
 ```text
 error: 2 configuration errors:
@@ -105,7 +105,7 @@ Values of `secret = true` fields are never echoed in errors.
 
 | Setting   | Description    |
 |-----------|----------------|
-| **type**  | `int` (=`i64`), `float` (=`f64`), `bool`, `string`, `path`, `url` (=`rconf::Url`), `duration`, `char`, `i8`…`i64`, `u8`…`u64`, `isize`, `usize`, `f32`, `f64`, `nonzero_<int>`, `[T]` for arrays. Without `type`: `String`, or a struct for a `[section]` |
+| **type**  | `int` (=`i64`), `float` (=`f64`), `bool`, `string`, `path`, `url` (=`rconf_env::Url`), `duration`, `char`, `i8`…`i64`, `u8`…`u64`, `isize`, `usize`, `f32`, `f64`, `nonzero_<int>`, `[T]` for arrays. Without `type`: `String`, or a struct for a `[section]` |
 | **env**   | Environment variable to read the value from |
 | **default** | Value used when the env var is unset or empty. A string (`default = "8080"`); arrays take a TOML array |
 | **doc**   | Doc comment on the generated field |
@@ -114,7 +114,7 @@ Values of `secret = true` fields are never echoed in errors.
 | **variants** | Accepted values of an inline enum; Rust variants are their UpperCamelCase form |
 | **case_sensitive** | Enum fields: `false` accepts any casing (default `true`) |
 | **backend** | Duration fields: `std` (default), `chrono` or `jiff` |
-| **secret** | Wrap the value in `rconf::Secret<T>` / `rconf::StringSecret` (masked in `Debug`/`Display`) |
+| **secret** | Wrap the value in `rconf_env::Secret<T>` / `rconf_env::StringSecret` (masked in `Debug`/`Display`) |
 
 The file is checked at compile time: an unknown key (with a did-you-mean hint), a value of the wrong TOML type, a `default` that the runtime parser would reject (`"300"` for a `u8`, `"5"` for a duration, `"0"` for a `nonzero_*`), or a required field with neither `env` nor `default` fails the build with a message naming the field. Editing the TOML file rebuilds the crate.
 
@@ -123,7 +123,7 @@ The file is checked at compile time: an unknown key (with a did-you-mean hint), 
 - **bool**: `true`/`false`, `1`/`0`, `yes`/`no`, `on`/`off`, any case.
 - **arrays**: comma-separated, each element trimmed: `COLORS=R,G,B`, `NAMES=a, b`.
 - **duration**: `5s`, `250ms`, `1h30m`, `1h 30m` (units `ns`, `us`/`µs`, `ms`, `s`, `m`, `h`, `d`). `std` durations cannot be negative; `chrono`/`jiff` accept `-250ms`. `iter_map()` writes them back in the same syntax. Needs the `chrono`/`jiff` feature for those backends.
-- **url**: parsed into `rconf::Url` (feature `url`); `iter_map()` shows the normalized form.
+- **url**: parsed into `rconf_env::Url` (feature `url`); `iter_map()` shows the normalized form.
 - **nonzero_<int>**: `std::num::NonZero*`; `0` is an error.
 
 ### Enums
@@ -134,19 +134,19 @@ level = { enum = "crate::LogLevel", default = "Info", env = "LOG_LEVEL", case_se
 levels = { enum = "[crate::LogLevel]", default = ["Info", "Warn"], env = "LEVELS" }
 ```
 
-Inline enums are generated (`AuthMode::WorkloadIdentity`) and accept the variant strings verbatim. External enums implement `rconf::EnumValue`, most easily by deriving it (this replaces `clap::ValueEnum`):
+Inline enums are generated (`AuthMode::WorkloadIdentity`) and accept the variant strings verbatim. External enums implement `rconf_env::EnumValue`, most easily by deriving it (this replaces `clap::ValueEnum`):
 
 ```rust,ignore
-#[derive(Debug, Clone, PartialEq, rconf::EnumValue)]
+#[derive(Debug, Clone, PartialEq, rconf_env::EnumValue)]
 enum LogLevel {
     Info,
     Warn,
-    #[rconf(name = "error")]
+    #[rconf_env(name = "error")]
     Error,
 }
 ```
 
-A variant is written as its identifier (`r#type` as `type`) unless `#[rconf(name = "...")]` says otherwise. For an external enum, `default` names the Rust variant (`default = "r#type"`).
+A variant is written as its identifier (`r#type` as `type`) unless `#[rconf_env(name = "...")]` says otherwise. For an external enum, `default` names the Rust variant (`default = "r#type"`).
 
 ### Sections and nested configs
 
@@ -166,7 +166,7 @@ second = { type = "crate::MySecondConfig" }
 
 ```toml
 [dependencies]
-rconf = { version = "0.1", features = ["url", "chrono", "jiff", "serde", "secrecy"] }
+rconf_env = { version = "0.2", features = ["url", "chrono", "jiff", "serde", "secrecy"] }
 ```
 
 | Feature | Enables |
@@ -180,11 +180,11 @@ rconf = { version = "0.1", features = ["url", "chrono", "jiff", "serde", "secrec
 
 ## Differences from rclap
 
-| rclap | rconf |
+| rclap | rconf_env |
 |-------|-------|
 | `long`, `short` keys, `--flag` arguments | not supported (an unknown key at compile time) |
 | `--help` lists flags and env vars | `--help` lists env vars only (`help = false` to turn it off) |
-| depends on `clap`; external enums derive `clap::ValueEnum` | no clap; external enums derive `rconf::EnumValue` |
+| depends on `clap`; external enums derive `clap::ValueEnum` | no clap; external enums derive `rconf_env::EnumValue` |
 | `parse_from(args)` takes CLI arguments | `parse_from(vars)` takes `(name, value)` env pairs |
 | clap stops at the first error | every bad field reported at once |
 | a field with no `env`/`default` is a required `--flag` | it is a compile error (it could never be set) |

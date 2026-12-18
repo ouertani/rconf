@@ -1,7 +1,7 @@
 //! `iter_map()`: flattens a config struct into `HashMap<String, String>`.
 use proc_macro2::TokenStream;
 use quote::quote;
-use rconf_core::{GenericSpec, PATH_BUF, Spec};
+use rconf_env_core::{GenericSpec, PATH_BUF, Spec};
 
 use crate::duration;
 
@@ -45,7 +45,7 @@ fn entry(field: &Spec) -> TokenStream {
             map.insert(
                 #key.to_string(),
                 #values
-                    .map(rconf::__private::enum_name)
+                    .map(rconf_env::__private::enum_name)
                     .collect::<Vec<_>>()
                     .join(","),
             );
@@ -55,12 +55,12 @@ fn entry(field: &Spec) -> TokenStream {
                 #key.to_string(),
                 self.#field_name
                     .as_ref()
-                    .map(rconf::__private::enum_name)
+                    .map(rconf_env::__private::enum_name)
                     .unwrap_or_default(),
             );
         },
         GenericSpec::EnumSpec(_) => quote! {
-            map.insert(#key.to_string(), rconf::__private::enum_name(&self.#field_name));
+            map.insert(#key.to_string(), rconf_env::__private::enum_name(&self.#field_name));
         },
         // Secrets are written in clear: `iter_map()` is for inspection of the loaded values.
         GenericSpec::FieldSpec(_) => {
@@ -88,7 +88,7 @@ fn entry(field: &Spec) -> TokenStream {
 }
 
 /// `String` form of one value of type `elem_type`; `value` is a reference to it.
-/// `PathBuf` has no `Display` (uses `Path::display`); durations use the `rconf` formatter so the
+/// `PathBuf` has no `Display` (uses `Path::display`); durations use the `rconf_env` formatter so the
 /// output parses back (`1h30m`).
 fn value_to_string(elem_type: &str, value: &TokenStream) -> TokenStream {
     if elem_type == PATH_BUF {

@@ -1,9 +1,9 @@
 [package]
-name = "rconf_core"
+name = "rconf_env_core"
 version = "0.1.0"
 edition = "2024"
 categories = ["config"]
-description = "TOML parsing core of rconf: turns a TOML file of env/default/type settings into a configuration spec"
+description = "TOML parsing core of rconf_env: turns a TOML file of env/default/type settings into a configuration spec"
 homepage = "https://github.com/ouertani/rconf"
 keywords = ["config", "env", "settings", "environment"]
 license = "MIT"

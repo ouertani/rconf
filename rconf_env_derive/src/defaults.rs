@@ -3,7 +3,7 @@
 //! build only succeeds when every default would load.
 use proc_macro2::TokenStream;
 use quote::quote;
-use rconf_core::{Spec, TomlValue, URL, values::parse_bool};
+use rconf_env_core::{Spec, TomlValue, URL, values::parse_bool};
 
 use crate::{duration, nonzero, url::check_url_default};
 
@@ -59,8 +59,8 @@ pub(crate) fn element_string(field: &Spec, v: &TomlValue) -> String {
     }
 }
 
-/// `rconf::__private::default(id, "value", parser)`: one validated default value.
+/// `rconf_env::__private::default(id, "value", parser)`: one validated default value.
 pub(crate) fn default_value(field: &Spec, value: &str, parser: &TokenStream) -> TokenStream {
     let id = &field.id;
-    quote! { rconf::__private::default(#id, #value, #parser) }
+    quote! { rconf_env::__private::default(#id, #value, #parser) }
 }

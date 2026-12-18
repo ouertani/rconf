@@ -11,7 +11,7 @@
 //! | `chrono`          | `chrono::TimeDelta`        | `chrono` |
 //! | `jiff`            | `jiff::SignedDuration`     | `jiff`   |
 
-pub use rconf_core::duration::{Backend, DurationError, format_nanos, parse_for, parse_nanos};
+pub use rconf_env_core::duration::{Backend, DurationError, format_nanos, parse_for, parse_nanos};
 
 const NANOS_PER_SEC: i128 = 1_000_000_000;
 

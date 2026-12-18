@@ -15,14 +15,14 @@ use crate::{
 use serde::Deserialize;
 
 pub const PATH_BUF: &str = "std::path::PathBuf";
-/// `type = "url"` maps to the `url::Url` re-exported by the `rconf` facade crate.
-pub const URL: &str = "rconf::Url";
+/// `type = "url"` maps to the `url::Url` re-exported by the `rconf_env` facade crate.
+pub const URL: &str = "rconf_env::Url";
 /// `type = "duration"` (default `backend = "std"`).
 pub const DURATION: &str = "std::time::Duration";
-/// `type = "duration", backend = "chrono"`, via the `chrono` re-exported by `rconf`.
-pub const CHRONO_DURATION: &str = "rconf::chrono::TimeDelta";
-/// `type = "duration", backend = "jiff"`, via the `jiff` re-exported by `rconf`.
-pub const JIFF_DURATION: &str = "rconf::jiff::SignedDuration";
+/// `type = "duration", backend = "chrono"`, via the `chrono` re-exported by `rconf_env`.
+pub const CHRONO_DURATION: &str = "rconf_env::chrono::TimeDelta";
+/// `type = "duration", backend = "jiff"`, via the `jiff` re-exported by `rconf_env`.
+pub const JIFF_DURATION: &str = "rconf_env::jiff::SignedDuration";
 /// Prefix of the `std::num::NonZero*` types generated for `type = "nonzero_<int>"`.
 pub const NONZERO_PREFIX: &str = "std::num::NonZero";
 /// Integer types with a `nonzero_<int>` form (`nonzero_u32` -> `std::num::NonZeroU32`).
@@ -528,7 +528,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "Unknown key `short` in field `.port`.")]
     fn test_short_is_not_a_key() {
-        // rconf reads env vars only: there are no command-line flags.
+        // rconf_env reads env vars only: there are no command-line flags.
         ConfigSpec::load_toml_config(r#"port = { type = "int", short = "p" }"#, "");
     }
 
@@ -779,8 +779,8 @@ ext = { enum = "crate::Keyword", default = "r#type" }
             ("isize", "isize"),
             ("f32", "f32"),
             ("f64", "f64"),
-            ("url", "rconf::Url"),
-            ("Url", "rconf::Url"),
+            ("url", "rconf_env::Url"),
+            ("Url", "rconf_env::Url"),
             ("nonzero_u32", "std::num::NonZeroU32"),
             ("NonZero_usize", "std::num::NonZeroUsize"),
             ("nonzero_i8", "std::num::NonZeroI8"),
@@ -800,7 +800,7 @@ ext = { enum = "crate::Keyword", default = "r#type" }
             ("[f32]", "Vec<f32>"),
             ("[int]", "Vec<i64>"),
             ("[float]", "Vec<f64>"),
-            ("[url]", "Vec<rconf::Url>"),
+            ("[url]", "Vec<rconf_env::Url>"),
             ("[nonzero_u16]", "Vec<std::num::NonZeroU16>"),
         ];
         for (input, expected) in vec_cases {
@@ -834,9 +834,9 @@ list = { type = "[duration]", backend = "chrono", default = ["1s"] }
             [
                 "std::time::Duration",
                 "std::time::Duration",
-                "rconf::chrono::TimeDelta",
-                "rconf::jiff::SignedDuration",
-                "Vec<rconf::chrono::TimeDelta>",
+                "rconf_env::chrono::TimeDelta",
+                "rconf_env::jiff::SignedDuration",
+                "Vec<rconf_env::chrono::TimeDelta>",
             ]
         );
     }

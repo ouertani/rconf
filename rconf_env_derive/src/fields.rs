@@ -1,8 +1,8 @@
-//! Struct generation: one plain struct per config table, plus its `rconf::Config` impl that loads
+//! Struct generation: one plain struct per config table, plus its `rconf_env::Config` impl that loads
 //! every field from env vars and defaults.
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
-use rconf_core::{EnumField, GenericSpec, PATH_BUF, Spec, URL, nonzero_int};
+use rconf_env_core::{EnumField, GenericSpec, PATH_BUF, Spec, URL, nonzero_int};
 
 use crate::{
     defaults::{check_default, default_value, element_string},
@@ -47,12 +47,12 @@ pub(crate) fn generate_single_struct(
             }
         }
 
-        impl rconf::Config for #struct_ident {
-            fn from_source(source: &rconf::Source) -> Result<Self, rconf::Error> {
-                let mut errors: Vec<rconf::FieldError> = Vec::new();
+        impl rconf_env::Config for #struct_ident {
+            fn from_source(source: &rconf_env::Source) -> Result<Self, rconf_env::Error> {
+                let mut errors: Vec<rconf_env::FieldError> = Vec::new();
                 #(#loads)*
                 if !errors.is_empty() {
-                    return Err(rconf::Error::new(errors));
+                    return Err(rconf_env::Error::new(errors));
                 }
                 Ok(Self {
                     #(#inits)*
@@ -63,8 +63,8 @@ pub(crate) fn generate_single_struct(
                 Self::iter_map(self)
             }
 
-            fn env_vars() -> Vec<rconf::EnvVar> {
-                let mut vars: Vec<rconf::EnvVar> = Vec::new();
+            fn env_vars() -> Vec<rconf_env::EnvVar> {
+                let mut vars: Vec<rconf_env::EnvVar> = Vec::new();
                 #(#env_vars)*
                 vars
             }
@@ -103,9 +103,9 @@ fn local(field: &Spec) -> syn::Ident {
 fn rust_type(field: &Spec) -> TokenStream {
     let ty: TokenStream = field.field_type.parse().expect("Invalid type in config");
     if field.secret && field.field_type == "String" {
-        quote! { rconf::StringSecret }
+        quote! { rconf_env::StringSecret }
     } else if field.secret {
-        quote! { rconf::Secret<#ty> }
+        quote! { rconf_env::Secret<#ty> }
     } else {
         ty
     }
@@ -129,13 +129,13 @@ fn definition(field: &Spec) -> TokenStream {
 /// Parser of one element: `fn(&str) -> Result<T, impl Display>`.
 fn element_parser(elem_type: &str) -> TokenStream {
     if elem_type == "bool" {
-        return quote! { rconf::__private::parse_bool };
+        return quote! { rconf_env::__private::parse_bool };
     }
     if let Some(parse) = duration::parse_fn(elem_type) {
         return parse;
     }
     let ty: TokenStream = elem_type.parse().expect("Invalid type in config");
-    quote! { rconf::__private::parse_from_str::<#ty> }
+    quote! { rconf_env::__private::parse_from_str::<#ty> }
 }
 
 fn vec_element(field_type: &str) -> &str {
@@ -150,7 +150,7 @@ fn field_info(field: &Spec, env: Option<&String>, required: bool) -> TokenStream
     let env = env.map_or_else(|| quote! { None }, |e| quote! { Some(#e) });
     let secret = field.secret;
     quote! {
-        &rconf::__private::Field { id: #id, env: #env, secret: #secret, required: #required }
+        &rconf_env::__private::Field { id: #id, env: #env, secret: #secret, required: #required }
     }
 }
 
@@ -178,7 +178,7 @@ fn load(field: &Spec) -> TokenStream {
             quote! {
                 #target_check
                 let #var: Option<#ty> =
-                    rconf::__private::scalar(source, &mut errors, #info, #parser, #default);
+                    rconf_env::__private::scalar(source, &mut errors, #info, #parser, #default);
             }
         }
         GenericSpec::VecSpec(f) => {
@@ -190,7 +190,7 @@ fn load(field: &Spec) -> TokenStream {
                 |d| {
                     let values: Vec<TokenStream> = d
                         .as_array()
-                        .expect("array default checked by rconf_core")
+                        .expect("array default checked by rconf_env_core")
                         .iter()
                         .map(|v| {
                             let v = element_string(field, v);
@@ -210,12 +210,12 @@ fn load(field: &Spec) -> TokenStream {
             quote! {
                 #(#target_checks)*
                 let #var: Option<#ty> =
-                    rconf::__private::list(source, &mut errors, #info, #parser, #default);
+                    rconf_env::__private::list(source, &mut errors, #info, #parser, #default);
             }
         }
         GenericSpec::EnumSpec(e) => load_enum(field, e),
         GenericSpec::SubtypeSpec(_) | GenericSpec::ExternalSpec(_) => quote! {
-            let #var: Option<#ty> = rconf::__private::nested::<#ty>(source, &mut errors);
+            let #var: Option<#ty> = rconf_env::__private::nested::<#ty>(source, &mut errors);
         },
     }
 }
@@ -235,7 +235,7 @@ fn load_enum(field: &Spec, e: &EnumField) -> TokenStream {
         let info = field_info(field, e.env.as_ref(), false);
         quote! {
             let #var: Option<#ty> =
-                rconf::__private::list(source, &mut errors, #info, #parser, #default);
+                rconf_env::__private::list(source, &mut errors, #info, #parser, #default);
         }
     } else {
         let default = e.default.as_ref().map_or_else(
@@ -248,7 +248,7 @@ fn load_enum(field: &Spec, e: &EnumField) -> TokenStream {
         let info = field_info(field, e.env.as_ref(), !field.optional);
         quote! {
             let #var: Option<#ty> =
-                rconf::__private::scalar(source, &mut errors, #info, #parser, #default);
+                rconf_env::__private::scalar(source, &mut errors, #info, #parser, #default);
         }
     }
 }
@@ -268,7 +268,7 @@ fn init(field: &Spec) -> TokenStream {
         // An unset array with no default is empty, not an error.
         quote! { #name: #var.unwrap_or_default(), }
     } else {
-        quote! { #name: #var.expect("rconf: a missing value is reported as an error"), }
+        quote! { #name: #var.expect("rconf_env: a missing value is reported as an error"), }
     }
 }
 
@@ -303,7 +303,7 @@ fn env_var(field: &Spec) -> TokenStream {
     let (env, value, default, required) = match &field.variant {
         GenericSpec::SubtypeSpec(_) | GenericSpec::ExternalSpec(_) => {
             let ty = rust_type(field);
-            return quote! { vars.extend(<#ty as rconf::Config>::env_vars()); };
+            return quote! { vars.extend(<#ty as rconf_env::Config>::env_vars()); };
         }
         GenericSpec::FieldSpec(f) => {
             let label = type_label(&field.field_type);
@@ -326,7 +326,7 @@ fn env_var(field: &Spec) -> TokenStream {
         }
         GenericSpec::EnumSpec(e) => {
             let ty = enums::enum_type(e);
-            let names = quote! { rconf::__private::enum_values::<#ty>() };
+            let names = quote! { rconf_env::__private::enum_values::<#ty>() };
             let value = if e.is_vec {
                 quote! { format!("{},...", #names) }
             } else {
@@ -351,6 +351,6 @@ fn env_var(field: &Spec) -> TokenStream {
     };
     let default = default.map_or_else(|| quote! { None }, |d| quote! { Some(#d) });
     quote! {
-        vars.push(rconf::EnvVar::new(#id, #env, #value, #doc, #default, #required, #secret));
+        vars.push(rconf_env::EnvVar::new(#id, #env, #value, #doc, #default, #required, #secret));
     }
 }

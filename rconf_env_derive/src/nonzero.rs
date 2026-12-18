@@ -4,7 +4,7 @@
 //! `0`; defaults are kept as strings and checked here first.
 use proc_macro2::{Literal, TokenStream};
 use quote::quote;
-use rconf_core::{Spec, nonzero_int};
+use rconf_env_core::{Spec, nonzero_int};
 
 pub(crate) fn is_nonzero(field_type: &str) -> bool {
     nonzero_int(field_type).is_some()

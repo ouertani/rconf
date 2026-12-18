@@ -1,4 +1,4 @@
-use rconf::config;
+use rconf_env::config;
 
 #[config(derives = [serde::Serialize, serde::Deserialize])]
 struct MyConfig;
@@ -39,7 +39,7 @@ fn main() {
     Eq,
     PartialOrd,
     Ord,
-    rconf::EnumValue,
+    rconf_env::EnumValue,
     serde::Serialize,
     serde::Deserialize,
 )]

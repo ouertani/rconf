@@ -118,14 +118,14 @@ command = "cargo"
 args = ["clippy", "--workspace", "--all-targets", "--features", "secrecy", "--", "-D", "warnings"]
 
 [tasks.clippy-features]
-description = "Clippy on `rconf` with each optional feature and with all of them."
+description = "Clippy on `rconf_env` with each optional feature and with all of them."
 script_runner = "@shell"
 script = '''
 set -e
-cargo clippy -p rconf -p rconf_derive --no-default-features -- -D warnings
+cargo clippy -p rconf_env -p rconf_env_derive --no-default-features -- -D warnings
 for f in url chrono jiff serde secrecy url,chrono,jiff,serde,secrecy; do
-  echo "clippy -p rconf --features $f"
-  cargo clippy -p rconf --features "$f" -- -D warnings
+  echo "clippy -p rconf_env --features $f"
+  cargo clippy -p rconf_env --features "$f" -- -D warnings
 done
 '''
 

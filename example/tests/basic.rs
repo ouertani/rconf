@@ -2,9 +2,9 @@
 //! environment, so tests are deterministic and can run in parallel.
 use std::{num::NonZero, path::PathBuf, time::Duration};
 
-use rconf::{Config, ErrorKind, config};
+use rconf_env::{Config, ErrorKind, config};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, rconf::EnumValue)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, rconf_env::EnumValue)]
 enum MyEnum {
     A,
     B,
@@ -12,7 +12,7 @@ enum MyEnum {
 }
 // Variants are Rust keywords, so referencing them in a default requires raw identifiers.
 #[expect(non_camel_case_types)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, rconf::EnumValue)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, rconf_env::EnumValue)]
 enum Keyword {
     r#type,
     r#match,
@@ -169,8 +169,8 @@ fn sections() {
 
     let err = MyConfig::try_parse_from([("REDIS_POOL_SIZE", "many")]).unwrap_err();
     assert_eq!(err.errors()[0].field(), "myconfig.redis.pool_size");
-    // Sections implement `rconf::Config` too.
-    let redis = RedisConfig::from_source(&rconf::Source::from_iter([("REDIS_URL", "r")]));
+    // Sections implement `rconf_env::Config` too.
+    let redis = RedisConfig::from_source(&rconf_env::Source::from_iter([("REDIS_URL", "r")]));
     assert_eq!(redis.unwrap().url, "r");
 }
 
@@ -333,9 +333,12 @@ fn duration_types() {
     let config = MyConfig::try_parse_from(NO_VARS).unwrap();
     assert_eq!(config.timeout, Duration::from_secs(5));
     assert_eq!(config.poll, Duration::from_secs(90));
-    assert_eq!(config.ttl, rconf::chrono::TimeDelta::hours(1));
-    assert_eq!(config.skew, rconf::chrono::TimeDelta::milliseconds(-250));
-    assert_eq!(config.grace, rconf::jiff::SignedDuration::from_mins(90));
+    assert_eq!(config.ttl, rconf_env::chrono::TimeDelta::hours(1));
+    assert_eq!(
+        config.skew,
+        rconf_env::chrono::TimeDelta::milliseconds(-250)
+    );
+    assert_eq!(config.grace, rconf_env::jiff::SignedDuration::from_mins(90));
     assert_eq!(config.idle, None);
     assert_eq!(
         config.backoff,
@@ -349,7 +352,7 @@ fn duration_types() {
     assert_eq!(config.retry_delays, None);
     assert_eq!(
         config.http.read_timeout,
-        rconf::chrono::TimeDelta::seconds(30)
+        rconf_env::chrono::TimeDelta::seconds(30)
     );
     let map = config.iter_map();
     assert_eq!(map["poll"], "1m30s");
