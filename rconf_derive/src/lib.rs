@@ -19,7 +19,8 @@ use crate::{config_attr::ConfigAttr, enums::generate_enum, fields::generate_sing
 /// to the crate's `Cargo.toml`), loaded from environment variables and defaults.
 ///
 /// Forms: `#[config]`, `#[config("file.toml")]`,
-/// `#[config(path = "file.toml", export = true, derives = [serde::Serialize])]`.
+/// `#[config(path = "file.toml", export = true, help = true, derives = [serde::Serialize])]`.
+/// `help = false` stops `parse()` from handling `--help` / `-h`.
 #[proc_macro_attribute]
 pub fn config(
     args: proc_macro::TokenStream,
@@ -66,6 +67,7 @@ fn generate(
         &struct_name.to_string().to_lowercase(),
         proc_macro2::Span::call_site(),
     );
+    let help = config_attr.help;
     let export = config_attr
         .export
         .then(|| quote! { pub use #private_mod_name::*; });
@@ -75,9 +77,17 @@ fn generate(
 
             impl #struct_name {
                 /// Loads the configuration from the process environment. On error, prints every
-                /// problem to stderr and exits with status 2.
+                /// problem to stderr and exits with status 2. Unless disabled with
+                /// `#[config(help = false)]`, a `--help` / `-h` argument prints [`Self::help`]
+                /// and exits with status 0.
                 pub fn parse() -> Self {
-                    rconf::__private::parse_or_exit(&rconf::Source::env())
+                    rconf::__private::parse_or_exit(&rconf::Source::env(), #help)
+                }
+
+                /// The `--help` text: every environment variable with its accepted values, doc,
+                /// default, and whether it is required.
+                pub fn help() -> String {
+                    rconf::help::render::<Self>()
                 }
 
                 /// Loads the configuration from the process environment.
@@ -96,7 +106,7 @@ fn generate(
                     K: Into<String>,
                     V: Into<String>,
                 {
-                    rconf::__private::parse_or_exit(&rconf::Source::from_iter(vars))
+                    rconf::__private::parse_or_exit(&rconf::Source::from_iter(vars), false)
                 }
 
                 /// Loads the configuration from `vars` only (`(name, value)` pairs), ignoring the

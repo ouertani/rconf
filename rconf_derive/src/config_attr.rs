@@ -9,6 +9,8 @@ pub(crate) struct ConfigAttr {
     path: String,
     pub export: bool,
     pub extra_derives: Vec<syn::Path>,
+    /// `parse()` handles `--help` / `-h`. `help = false` for apps that parse their own arguments.
+    pub help: bool,
 }
 impl ConfigAttr {
     pub(crate) fn full_path(&self) -> PathBuf {
@@ -25,6 +27,7 @@ impl Default for ConfigAttr {
             path,
             export: true,
             extra_derives: Vec::new(),
+            help: true,
         }
     }
 }
@@ -52,6 +55,11 @@ impl Parse for ConfigAttr {
                     let _eq: Token![=] = input.parse()?;
                     let export_lit: syn::LitBool = input.parse()?;
                     config.export = export_lit.value();
+                }
+                "help" => {
+                    let _eq: Token![=] = input.parse()?;
+                    let help_lit: syn::LitBool = input.parse()?;
+                    config.help = help_lit.value();
                 }
                 "derives" => {
                     let _eq: Token![=] = input.parse()?;
