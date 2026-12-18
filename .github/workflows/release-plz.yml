@@ -4,12 +4,17 @@ on:
   push:
     branches:
       - main
+  # Publishing is manual: Actions > Release-plz > Run workflow (on `main`).
+  workflow_dispatch:
 
 jobs:
-  # Release unpublished packages.
+  # Release unpublished packages: tags, GitHub releases and crates.io.
+  # Only a manual run by the maintainer, on `main`, after approval of the `release` environment.
   release-plz-release:
     name: Release-plz release
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'ouertani'
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
       pull-requests: read
@@ -31,9 +36,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.RCONF_GITHUB_TOKEN }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
-  # Create a PR with the new versions and changelog, preparing the next release.
+  # Create a PR with the new versions and changelog, preparing the next release. Publishes nothing.
   release-plz-pr:
     name: Release-plz PR
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
