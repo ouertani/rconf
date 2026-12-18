@@ -2,7 +2,7 @@
 extend-exclude = ["target", "*.lock", "CHANGELOG.md"]
 
 [default.extend-words]
-# Deliberate misspellings: inputs of the did-you-mean tests (rconf_core/src/lib.rs) and the
+# Deliberate misspellings: inputs of the did-you-mean tests (rconf_env_core/src/lib.rs) and the
 # README's example of that error.
 defualt = "defualt"
 evn = "evn"

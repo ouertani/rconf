@@ -3,7 +3,7 @@
 //! Syntax: an optional sign followed by one or more `<integer><unit>` parts, optionally separated
 //! by whitespace, e.g. `5s`, `250ms`, `1h30m`, `1h 30m`, `-2s`. Units: `ns`, `us` (or `µs`), `ms`,
 //! `s`, `m`, `h`, `d` (24h). A bare `0` is accepted. [`format_nanos`] writes the same syntax back.
-//! The macro uses this to validate `default`s at compile time; `rconf::duration` uses it at runtime.
+//! The macro uses this to validate `default`s at compile time; `rconf_env::duration` uses it at runtime.
 
 use std::fmt;
 
@@ -159,7 +159,7 @@ impl Backend {
 }
 
 /// Parses a duration and checks it fits `backend`, returning signed nanoseconds.
-/// Used both at runtime (`rconf::duration::parse_*`) and for compile-time default checks.
+/// Used both at runtime (`rconf_env::duration::parse_*`) and for compile-time default checks.
 ///
 /// # Errors
 /// Malformed input, or a value outside the backend's range (negative values for `Std`).

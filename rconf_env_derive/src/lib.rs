@@ -1,4 +1,4 @@
-//! Proc macros of [rconf](https://docs.rs/rconf): `#[config]` and `#[derive(EnumValue)]`.
+//! Proc macros of [rconf_env](https://docs.rs/rconf): `#[config]` and `#[derive(EnumValue)]`.
 mod config_attr;
 mod defaults;
 mod duration;
@@ -10,7 +10,7 @@ mod url;
 
 use proc_macro2::TokenStream;
 use quote::quote;
-use rconf_core::{ConfigSpec, GenericSpec, Spec};
+use rconf_env_core::{ConfigSpec, GenericSpec, Spec};
 use syn::parse_macro_input;
 
 use crate::{config_attr::ConfigAttr, enums::generate_enum, fields::generate_single_struct};
@@ -40,10 +40,10 @@ pub fn config(
     tokens.into()
 }
 
-/// Implements `rconf::EnumValue` for a fieldless enum, so it can be used as an external enum
+/// Implements `rconf_env::EnumValue` for a fieldless enum, so it can be used as an external enum
 /// (`enum = "crate::LogLevel"`). Each variant is written as its name (`r#type` as `type`), or as
-/// `#[rconf(name = "...")]`.
-#[proc_macro_derive(EnumValue, attributes(rconf))]
+/// `#[rconf_env(name = "...")]`.
+#[proc_macro_derive(EnumValue, attributes(rconf_env))]
 pub fn derive_enum_value(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     let input = parse_macro_input!(input as syn::DeriveInput);
     enums::derive_enum_value(&input)
@@ -81,21 +81,21 @@ fn generate(
                 /// `#[config(help = false)]`, a `--help` / `-h` argument prints [`Self::help`]
                 /// and exits with status 0.
                 pub fn parse() -> Self {
-                    rconf::__private::parse_or_exit(&rconf::Source::env(), #help)
+                    rconf_env::__private::parse_or_exit(&rconf_env::Source::env(), #help)
                 }
 
                 /// The `--help` text: every environment variable with its accepted values, doc,
                 /// default, and whether it is required.
                 pub fn help() -> String {
-                    rconf::help::render::<Self>()
+                    rconf_env::help::render::<Self>()
                 }
 
                 /// Loads the configuration from the process environment.
                 ///
                 /// # Errors
                 /// Every field that is missing or does not parse.
-                pub fn try_parse() -> Result<Self, rconf::Error> {
-                    <Self as rconf::Config>::from_source(&rconf::Source::env())
+                pub fn try_parse() -> Result<Self, rconf_env::Error> {
+                    <Self as rconf_env::Config>::from_source(&rconf_env::Source::env())
                 }
 
                 /// Loads the configuration from `vars` only (`(name, value)` pairs), ignoring the
@@ -106,7 +106,7 @@ fn generate(
                     K: Into<String>,
                     V: Into<String>,
                 {
-                    rconf::__private::parse_or_exit(&rconf::Source::from_iter(vars), false)
+                    rconf_env::__private::parse_or_exit(&rconf_env::Source::from_iter(vars), false)
                 }
 
                 /// Loads the configuration from `vars` only (`(name, value)` pairs), ignoring the
@@ -114,13 +114,13 @@ fn generate(
                 ///
                 /// # Errors
                 /// Every field that is missing or does not parse.
-                pub fn try_parse_from<I, K, V>(vars: I) -> Result<Self, rconf::Error>
+                pub fn try_parse_from<I, K, V>(vars: I) -> Result<Self, rconf_env::Error>
                 where
                     I: IntoIterator<Item = (K, V)>,
                     K: Into<String>,
                     V: Into<String>,
                 {
-                    <Self as rconf::Config>::from_source(&rconf::Source::from_iter(vars))
+                    <Self as rconf_env::Config>::from_source(&rconf_env::Source::from_iter(vars))
                 }
             }
         }

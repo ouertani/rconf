@@ -1,17 +1,17 @@
-//! Enum fields: inline enum generation, the `rconf::EnumValue` impl, `#[derive(EnumValue)]`, and
+//! Enum fields: inline enum generation, the `rconf_env::EnumValue` impl, `#[derive(EnumValue)]`, and
 //! the parser / default expressions of `enum = ...` fields.
 use proc_macro2::TokenStream;
 use quote::quote;
-use rconf_core::{EnumField, Spec};
+use rconf_env_core::{EnumField, Spec};
 
-/// `impl rconf::EnumValue` for a fieldless enum, from `(variant, accepted name)` pairs.
+/// `impl rconf_env::EnumValue` for a fieldless enum, from `(variant, accepted name)` pairs.
 fn enum_value_impl(enum_ident: &syn::Ident, variants: &[(syn::Ident, String)]) -> TokenStream {
     let all = variants.iter().map(|(v, _)| quote! { Self::#v });
     let names = variants
         .iter()
         .map(|(v, name)| quote! { Self::#v => #name, });
     quote! {
-        impl rconf::EnumValue for #enum_ident {
+        impl rconf_env::EnumValue for #enum_ident {
             fn variants() -> &'static [Self] {
                 &[#(#all),*]
             }
@@ -69,14 +69,14 @@ pub(crate) fn generate_enum(
         #enum_value
         impl std::fmt::Display for #enum_ident {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                f.write_str(rconf::EnumValue::name(self))
+                f.write_str(rconf_env::EnumValue::name(self))
             }
         }
     }
 }
 
 /// `#[derive(EnumValue)]`: fieldless enums only. A variant is written as its identifier
-/// (`r#type` as `type`) unless `#[rconf(name = "...")]` says otherwise.
+/// (`r#type` as `type`) unless `#[rconf_env(name = "...")]` says otherwise.
 pub(crate) fn derive_enum_value(input: &syn::DeriveInput) -> syn::Result<TokenStream> {
     let syn::Data::Enum(data) = &input.data else {
         return Err(syn::Error::new_spanned(
@@ -99,13 +99,13 @@ pub(crate) fn derive_enum_value(input: &syn::DeriveInput) -> syn::Result<TokenSt
             ));
         }
         let mut name = syn::ext::IdentExt::unraw(&v.ident).to_string();
-        for attr in v.attrs.iter().filter(|a| a.path().is_ident("rconf")) {
+        for attr in v.attrs.iter().filter(|a| a.path().is_ident("rconf_env")) {
             attr.parse_nested_meta(|meta| {
                 if meta.path.is_ident("name") {
                     name = meta.value()?.parse::<syn::LitStr>()?.value();
                     Ok(())
                 } else {
-                    Err(meta.error("unknown rconf attribute, expected `name = \"...\"`"))
+                    Err(meta.error("unknown rconf_env attribute, expected `name = \"...\"`"))
                 }
             })?;
         }
@@ -119,11 +119,11 @@ pub(crate) fn enum_type(e: &EnumField) -> TokenStream {
     e.enum_name.parse().expect("Invalid enum path")
 }
 
-/// `|s| rconf::__private::parse_enum::<E>(s, ignore_case)`.
+/// `|s| rconf_env::__private::parse_enum::<E>(s, ignore_case)`.
 pub(crate) fn parser(e: &EnumField) -> TokenStream {
     let ty = enum_type(e);
     let ignore_case = !e.case_sensitive;
-    quote! { |s: &str| rconf::__private::parse_enum::<#ty>(s, #ignore_case) }
+    quote! { |s: &str| rconf_env::__private::parse_enum::<#ty>(s, #ignore_case) }
 }
 
 /// `E::Variant` for a default; external enums name the Rust variant (`r#type`).
