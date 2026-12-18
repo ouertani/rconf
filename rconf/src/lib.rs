@@ -60,9 +60,11 @@ pub use rconf_derive::{EnumValue, config};
 pub mod __private;
 pub mod duration;
 mod error;
+pub mod help;
 mod source;
 mod traits;
 pub use error::{Error, ErrorKind, FieldError};
+pub use help::EnvVar;
 pub use source::Source;
 pub use traits::{Config, EnumValue};
 

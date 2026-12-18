@@ -129,11 +129,44 @@ pub fn enum_name<T: EnumValue>(v: &T) -> String {
     v.name().to_string()
 }
 
-/// Loads `T` from the process environment, exiting with status 2 and the error on stderr on
-/// failure (like a CLI parser would).
-pub fn parse_or_exit<T: Config>(source: &Source) -> T {
+/// Loads `T`, exiting with status 2 and the error on stderr on failure (like a CLI parser would).
+/// With `help`, a `--help` / `-h` argument prints the help and exits with status 0 first.
+pub fn parse_or_exit<T: Config>(source: &Source, help: bool) -> T {
+    if help && help_requested(std::env::args_os().skip(1)) {
+        print!("{}", crate::help::render::<T>());
+        std::process::exit(0)
+    }
     T::from_source(source).unwrap_or_else(|e| {
         eprintln!("error: {e}");
+        if help {
+            eprintln!("\nFor more information, try '--help'.");
+        }
         std::process::exit(2)
     })
+}
+
+fn help_requested(mut args: impl Iterator<Item = std::ffi::OsString>) -> bool {
+    args.any(|a| a == "--help" || a == "-h")
+}
+
+/// `A|B|C`: the accepted names of an enum, for `--help`.
+pub fn enum_values<T: EnumValue>() -> String {
+    let names: Vec<&str> = T::variants().iter().map(EnumValue::name).collect();
+    names.join("|")
+}
+
+pub use crate::EnvVar;
+
+#[cfg(test)]
+mod tests {
+    use super::help_requested;
+
+    #[test]
+    fn detects_help_flags() {
+        let args = |a: &[&str]| a.iter().map(std::ffi::OsString::from).collect::<Vec<_>>();
+        assert!(help_requested(args(&["--help"]).into_iter()));
+        assert!(help_requested(args(&["x", "-h"]).into_iter()));
+        assert!(!help_requested(args(&["--helpme", "h"]).into_iter()));
+        assert!(!help_requested(args(&[]).into_iter()));
+    }
 }

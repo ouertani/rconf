@@ -2,7 +2,7 @@
 //! every field from env vars and defaults.
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
-use rconf_core::{EnumField, GenericSpec, Spec};
+use rconf_core::{EnumField, GenericSpec, PATH_BUF, Spec, URL, nonzero_int};
 
 use crate::{
     defaults::{check_default, default_value, element_string},
@@ -27,6 +27,7 @@ pub(crate) fn generate_single_struct(
     let loads = fields.iter().map(load);
     let inits = fields.iter().map(init);
     let iter_map = iter_map_entries(fields);
+    let env_vars = fields.iter().map(env_var);
     let extra_derives =
         (!extra_derives.is_empty()).then(|| quote! { #[derive(#(#extra_derives),*)] });
 
@@ -60,6 +61,12 @@ pub(crate) fn generate_single_struct(
 
             fn iter_map(&self) -> std::collections::HashMap<String, String> {
                 Self::iter_map(self)
+            }
+
+            fn env_vars() -> Vec<rconf::EnvVar> {
+                let mut vars: Vec<rconf::EnvVar> = Vec::new();
+                #(#env_vars)*
+                vars
             }
         }
     }
@@ -262,5 +269,88 @@ fn init(field: &Spec) -> TokenStream {
         quote! { #name: #var.unwrap_or_default(), }
     } else {
         quote! { #name: #var.expect("rconf: a missing value is reported as an error"), }
+    }
+}
+
+/// User-facing name of a scalar type: `string`, `path`, `url`, `duration`, `nonzero_u32`, `u16`.
+fn type_label(ty: &str) -> String {
+    if ty == "String" {
+        return "string".to_string();
+    }
+    if ty == PATH_BUF {
+        return "path".to_string();
+    }
+    if ty == URL {
+        return "url".to_string();
+    }
+    if duration::parse_fn(ty).is_some() {
+        return "duration".to_string();
+    }
+    if let Some(int) = nonzero_int(ty) {
+        return format!("nonzero_{int}");
+    }
+    ty.to_string()
+}
+
+/// `vars.push(...)` describing a field's env var for `--help`; sections add their own vars.
+fn env_var(field: &Spec) -> TokenStream {
+    let id = &field.id;
+    let doc = field
+        .doc
+        .as_ref()
+        .map_or_else(|| quote! { None }, |d| quote! { Some(#d) });
+    let secret = field.secret;
+    let (env, value, default, required) = match &field.variant {
+        GenericSpec::SubtypeSpec(_) | GenericSpec::ExternalSpec(_) => {
+            let ty = rust_type(field);
+            return quote! { vars.extend(<#ty as rconf::Config>::env_vars()); };
+        }
+        GenericSpec::FieldSpec(f) => {
+            let label = type_label(&field.field_type);
+            (
+                &f.env,
+                quote! { #label.to_string() },
+                f.default.clone(),
+                !field.optional && f.default.is_none(),
+            )
+        }
+        GenericSpec::VecSpec(f) => {
+            let label = format!("{},...", type_label(vec_element(&field.field_type)));
+            let default = f.default.as_ref().and_then(|d| d.as_array()).map(|d| {
+                d.iter()
+                    .map(|v| element_string(field, v))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            });
+            (&f.env, quote! { #label.to_string() }, default, false)
+        }
+        GenericSpec::EnumSpec(e) => {
+            let ty = enums::enum_type(e);
+            let names = quote! { rconf::__private::enum_values::<#ty>() };
+            let value = if e.is_vec {
+                quote! { format!("{},...", #names) }
+            } else {
+                names
+            };
+            // External enum defaults name the Rust variant: show `type` for `r#type`.
+            let unraw = |d: &String| d.trim_start_matches("r#").to_string();
+            let default = if e.is_vec {
+                e.vec_default
+                    .as_ref()
+                    .map(|d| d.iter().map(unraw).collect::<Vec<_>>().join(","))
+            } else {
+                e.default.as_ref().map(unraw)
+            };
+            let required = !field.optional && !e.is_vec && default.is_none();
+            (&e.env, value, default, required)
+        }
+    };
+    let Some(env) = env else {
+        // Fields without `env` cannot be changed, so `--help` does not list them.
+        return quote! {};
+    };
+    let default = default.map_or_else(|| quote! { None }, |d| quote! { Some(#d) });
+    quote! {
+        vars.push(rconf::EnvVar::new(#id, #env, #value, #doc, #default, #required, #secret));
     }
 }

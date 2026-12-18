@@ -4,7 +4,7 @@
 [![Version](https://img.shields.io/crates/v/rconf.svg)](https://crates.io/crates/rconf)
 [![Docs.rs](https://docs.rs/rconf/badge.svg)](https://docs.rs/rconf)
 
-> rconf generates typed configuration structs from a TOML file and loads them from **environment variables** with **defaults**. It is the env/default/type subset of [rclap](https://github.com/ouertani/rclap), without clap: no command-line arguments, no subcommands, no `--help`, no clap dependency.
+> rconf generates typed configuration structs from a TOML file and loads them from **environment variables** with **defaults**. It is the env/default/type subset of [rclap](https://github.com/ouertani/rclap), without clap: no command-line arguments, no subcommands, no clap dependency. `--help` lists the environment variables.
 
 ---
 
@@ -48,13 +48,14 @@ For every field the value comes from its `env` variable when that is set and not
 
 | Method | Reads | On error |
 |--------|-------|----------|
-| `MyConfig::parse()` | process environment | prints the errors, exits with status 2 |
+| `MyConfig::parse()` | process environment (`--help` / `-h` prints the help, exits 0) | prints the errors, exits with status 2 |
 | `MyConfig::try_parse()` | process environment | `Err(rconf::Error)` |
 | `MyConfig::parse_from(vars)` | only the given `(name, value)` pairs | prints, exits |
 | `MyConfig::try_parse_from(vars)` | only the given pairs | `Err(rconf::Error)` |
+| `MyConfig::help()` | — | the `--help` text as a `String` |
 | `config.iter_map()` | — | `HashMap<String, String>` of every value, dotted keys for sections |
 
-Every generated struct (including `[section]` structs) implements `rconf::Config` (`from_source`, `iter_map`).
+Every generated struct (including `[section]` structs) implements `rconf::Config` (`from_source`, `iter_map`, `env_vars`).
 
 `parse_from` / `try_parse_from` never read the process environment, so tests need no `std::env::set_var` (which is `unsafe` in edition 2024) and no `#[serial]`:
 
@@ -62,6 +63,29 @@ Every generated struct (including `[section]` structs) implements `rconf::Config
 let config = MyConfig::try_parse_from([("PORT", "9000")])?;
 assert_eq!(config.port, 9000);
 ```
+
+### `--help`
+
+`parse()` checks the program arguments for `--help` or `-h`. If either is there, it prints every environment variable the config reads and exits with status 0:
+
+```text
+$ my-app --help
+Usage: my-app
+
+Configured through environment variables.
+
+Environment variables:
+  IP       <string>      connection URL [default: localhost]
+  PORT     <usize>       Server port number [default: 8080]
+  STYLE    <Light|Dark>  [default: Light]
+  NAMES    <string,...>  [default: name 1,name 2]
+  DB_URL   <string>      [required]
+  API_KEY  <string>      [default: hidden]
+```
+
+Variables of `[section]`s and nested configs are included. Fields without `env` are left out, since they cannot be changed. Defaults of `secret = true` fields are shown as `hidden`. On a load error, `parse()` adds `For more information, try '--help'.`
+
+If your app parses its own arguments, use `#[config(help = false)]` so `parse()` ignores them. `MyConfig::help()` still returns the text, and `<MyConfig as rconf::Config>::env_vars()` gives the same data as a list.
 
 ### Errors
 
@@ -134,7 +158,7 @@ second = { type = "crate::MySecondConfig" }
 
 ### Macro attributes
 
-`#[config]` (reads `config.toml`), `#[config("file.toml")]`, or `#[config(path = "file.toml", export = true, derives = [serde::Serialize, serde::Deserialize])]`. Generated structs always derive `Debug, Clone, PartialEq`; inline enums `Debug, Clone, PartialEq, Eq, PartialOrd, Ord`. `derives` adds traits to all of them.
+`#[config]` (reads `config.toml`), `#[config("file.toml")]`, or `#[config(path = "file.toml", export = true, help = true, derives = [serde::Serialize, serde::Deserialize])]`. Generated structs always derive `Debug, Clone, PartialEq`; inline enums `Debug, Clone, PartialEq, Eq, PartialOrd, Ord`. `derives` adds traits to all of them.
 
 ---
 
@@ -158,7 +182,8 @@ rconf = { version = "0.1", features = ["url", "chrono", "jiff", "serde", "secrec
 
 | rclap | rconf |
 |-------|-------|
-| `long`, `short` keys, `--flag` arguments, `--help` | not supported (an unknown key at compile time) |
+| `long`, `short` keys, `--flag` arguments | not supported (an unknown key at compile time) |
+| `--help` lists flags and env vars | `--help` lists env vars only (`help = false` to turn it off) |
 | depends on `clap`; external enums derive `clap::ValueEnum` | no clap; external enums derive `rconf::EnumValue` |
 | `parse_from(args)` takes CLI arguments | `parse_from(vars)` takes `(name, value)` env pairs |
 | clap stops at the first error | every bad field reported at once |

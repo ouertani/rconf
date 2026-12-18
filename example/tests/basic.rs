@@ -417,3 +417,83 @@ fn serde_derives() {
     fn assert_serde<T: serde::Serialize + for<'de> serde::Deserialize<'de>>() {}
     assert_serde::<MySecondConfig>();
 }
+
+/// The help text without its first line (`Usage: <test binary name>`).
+fn help_body(help: &str) -> &str {
+    help.split_once('\n').unwrap().1
+}
+
+#[test]
+fn help_lists_env_vars() {
+    #[config]
+    struct MyConfig;
+    assert_eq!(
+        help_body(&MyConfig::help()),
+        "\nConfigured through environment variables.\n\n\
+         Environment variables:\n  \
+         IP     <string>      connection URL [default: localhost]\n  \
+         PORT   <usize>       Server port number [default: 8080]\n  \
+         ENUM1  <A|B|C>       An example enum [default: A]\n  \
+         ENUM2  <A|B|C>       An example enum [default: C]\n  \
+         ENUM3  <D|E|F>       An example enum\n  \
+         ABC    <char,...>    [default: A,B,C]\n  \
+         AB     <i64,...>     [default: 1,2,3]\n  \
+         NAMES  <string,...>  [default: name 1,name 2]\n"
+    );
+}
+
+#[test]
+fn help_marks_required_sections_and_secrets() {
+    #[config("config_not_provided.toml")]
+    struct Required;
+    assert!(Required::help().contains("  URL   <string>  [required]\n"));
+
+    #[config("config_with_inner.toml")]
+    struct Inner;
+    let help = Inner::help();
+    assert!(help.contains("REDIS_POOL_SIZE  <i64>     Connection pool size [default: 10]\n"));
+
+    #[config("secret_env.toml")]
+    struct Secrets;
+    assert_eq!(
+        help_body(&Secrets::help()),
+        "\nConfigured through environment variables.\n\n\
+         Environment variables:\n  \
+         TOKEN  <string>  API token [required]\n  \
+         PIN    <u32>     [default: hidden]\n"
+    );
+}
+
+#[test]
+fn help_types_and_enum_lists() {
+    #[config("duration_types.toml")]
+    struct Durations;
+    let help = Durations::help();
+    assert!(
+        help.contains("TIMEOUT  <duration>      Request timeout [default: 5s]\n"),
+        "{help}"
+    );
+    assert!(
+        help.contains("BACKOFF  <duration,...>  [default: 100ms,1s,10s]\n"),
+        "{help}"
+    );
+
+    #[config(path = "raw_enum.toml", help = false)]
+    struct Raw;
+    let help = Raw::help();
+    assert!(
+        help.contains("SINGLE  <type|match>      [default: type]\n"),
+        "{help}"
+    );
+    assert!(
+        help.contains("MANY    <type|match,...>  [default: match,type]\n"),
+        "{help}"
+    );
+
+    #[config("multi_types.toml")]
+    struct NoneSet;
+    let env_vars = <NoneSet as Config>::env_vars();
+    assert_eq!(env_vars.len(), 1);
+    assert_eq!(env_vars[0].env, "BOOLEAN");
+    assert_eq!(env_vars[0].field, "noneset.boolean");
+}
